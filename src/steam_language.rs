@@ -2593,6 +2593,12 @@ pub enum EOSType {
     MacOS14 = -73,
     MacOS1020 = -72,
     MacOS15 = -71,
+    MacOS1021 = -70,
+    MacOS26 = -69,
+    MacOS1022 = -68,
+    MacOS27 = -67,
+    MacOS1023 = -66,
+    MacOS28 = -65,
     // MacOSMax = -1 (alias for Unknown)
     LinuxUnknown = -203,
     Linux22 = -202,
