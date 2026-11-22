@@ -343,6 +343,7 @@ message CMsgClientSettings {
     (setting_name) = "system\\ShowSwitchToDesktopAtLogin",
     (setting_pre_login) = true
   ];
+  optional bool enable_steamrtarm64_client = 5013 [(setting_store) = k_EClientSettingStore_CustomFunc];
   optional bool disable_all_toasts = 6000 [
     (setting_store) = k_EClientSettingStore_ConfigStore_UserRoaming,
     (setting_name) = "DisableAllToasts"
@@ -1201,6 +1202,11 @@ message CMsgClientSettings {
   optional bool skip_steamframe_airplane_dialog = 27012 [
     (setting_store) = k_EClientSettingStore_ConfigStore_UserLocal,
     (setting_name) = "system\\SteamFrameWirelessAdapterAirplaneDialogSkip"
+  ];
+  optional string remote_play_wifi_ap_plan_channel_override = 27013 [
+    (setting_store) = k_EClientSettingStore_ConfigStore_Install,
+    (setting_name) = "streaming_v2\\WifiAPPlanChannelOverride",
+    (setting_default_string) = ""
   ];
   optional bool oobe_completed = 28001 [
     (setting_store) = k_EClientSettingStore_CustomFunc,
