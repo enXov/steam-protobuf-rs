@@ -9117,6 +9117,8 @@ pub struct UserSystemInformation {
     pub screen_height: ::core::option::Option<u32>,
     #[prost(bool, optional, tag = "20")]
     pub precise_frame_rate: ::core::option::Option<bool>,
+    #[prost(uint32, optional, tag = "21")]
+    pub screen_refresh_rate: ::core::option::Option<u32>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GamePerformanceSettings {
