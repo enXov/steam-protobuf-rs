@@ -2526,8 +2526,25 @@ pub enum EPlatformType {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(i32)]
 pub enum EOSType {
-    Unknown = -1,
-    Web = -700,
+    OSUnknown = -1,
+    OSXboxOne = -800,
+    OSWebClient = -700,
+    OSEmbeddedClient = -675,
+    TVOSUnknown = -650,
+    TVOS9 = -649,
+    TVOS9_1 = -648,
+    TVOS9_2 = -647,
+    TVOS9_3 = -646,
+    TVOS10 = -645,
+    TVOS10_1 = -644,
+    TVOS10_2 = -643,
+    TVOS11 = -642,
+    TVOS11_1 = -641,
+    TVOS11_2 = -640,
+    TVOS11_3 = -639,
+    TVOS11_4 = -638,
+    TVOS12 = -637,
+    TVOS12_1 = -636,
     IOSUnknown = -600,
     IOS1 = -599,
     IOS2 = -598,
@@ -2563,28 +2580,32 @@ pub enum EOSType {
     Android7 = -498,
     Android8 = -497,
     Android9 = -496,
-    UMQ = -400,
-    PS3 = -300,
+    OSUMQ = -400,
+    OSPS3 = -300,
     MacOSUnknown = -102,
     MacOS104 = -101,
     MacOS105 = -100,
     MacOS1058 = -99,
+    MacOS106_unused1 = -98,
+    MacOS106_unused2 = -97,
+    MacOS106_unused3 = -96,
     MacOS106 = -95,
     MacOS1063 = -94,
     MacOS1064_slgu = -93,
     MacOS1067 = -92,
+    MacOS1067_unused = -91,
     MacOS107 = -90,
     MacOS108 = -89,
     MacOS109 = -88,
     MacOS1010 = -87,
     MacOS1011 = -86,
     MacOS1012 = -85,
-    Macos1013 = -84,
-    Macos1014 = -83,
-    Macos1015 = -82,
+    MacOS1013 = -84,
+    MacOS1014 = -83,
+    MacOS1015 = -82,
     MacOS1016 = -81,
     MacOS11 = -80,
-    MacOS111 = -79,
+    MacOS11_1 = -79,
     MacOS1017 = -78,
     MacOS12 = -77,
     MacOS1018 = -76,
@@ -2599,7 +2620,7 @@ pub enum EOSType {
     MacOS27 = -67,
     MacOS1023 = -66,
     MacOS28 = -65,
-    // MacOSMax = -1 (alias for Unknown)
+    // MacOSMax = -1 (alias for OSUnknown)
     LinuxUnknown = -203,
     Linux22 = -202,
     Linux24 = -201,
@@ -2610,17 +2631,17 @@ pub enum EOSType {
     Linux310 = -196,
     Linux316 = -195,
     Linux318 = -194,
-    Linux3x = -193,
-    Linux4x = -192,
+    Linux3Unknown = -193,
+    Linux4Unknown = -192,
     Linux41 = -191,
     Linux44 = -190,
     Linux49 = -189,
     Linux414 = -188,
     Linux419 = -187,
-    Linux5x = -186,
+    Linux5Unknown = -186,
     Linux54 = -185,
-    Linux6x = -184,
-    Linux7x = -183,
+    Linux6Unknown = -184,
+    Linux7Unknown = -183,
     Linux510 = -182,
     // LinuxMax = -101 (alias for MacOS104)
     WinUnknown = 0,
@@ -2643,12 +2664,12 @@ pub enum EOSType {
     Win2016 = 17,
     Win2019 = 18,
     Win2022 = 19,
-    Win11 = 20,
+    Windows11 = 20,
     WinMAX = 21,
 }
 
 impl EOSType {
-    pub const MacOSMax: Self = Self::Unknown;
+    pub const MacOSMax: Self = Self::OSUnknown;
     pub const LinuxMax: Self = Self::MacOS104;
 }
 
@@ -2656,10 +2677,10 @@ impl EOSType {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(i32)]
 pub enum EServerType {
-    Util = -2,
-    Client = -3,
-    CServer = -4,
-    CEconBase = -5,
+    Other_Util = -2,
+    Other_Client = -3,
+    Other_CServer = -4,
+    Other_CEconBase = -5,
     Invalid = -1,
     First = 0,
     // Shell = 0 (alias for First)
@@ -2978,6 +2999,7 @@ pub enum EWorkshopFileType {
     SteamVideo = 14,
     GameManagedItem = 15,
     Clip = 16,
+    Invalid = -1,
 }
 
 impl EWorkshopFileType {
@@ -2998,34 +3020,34 @@ pub enum EWorkshopFileAction {
 pub enum EEconTradeResponse {
     Accepted = 0,
     Declined = 1,
-    TradeBannedInitiator = 2,
-    TradeBannedTarget = 3,
-    TargetAlreadyTrading = 4,
+    TradeBanned_Initiator = 2,
+    TradeBanned_Target = 3,
+    Target_Already_Trading = 4,
     Disabled = 5,
     NotLoggedIn = 6,
     Cancel = 7,
     TooSoon = 8,
     TooSoonPenalty = 9,
     ConnectionFailed = 10,
-    AlreadyTrading = 11,
-    AlreadyHasTradeRequest = 12,
+    Already_Trading = 11,
+    Already_Has_Trade_Request = 12,
     NoResponse = 13,
-    CyberCafeInitiator = 14,
-    CyberCafeTarget = 15,
-    SchoolLabInitiator = 16,
-    SchoolLabTarget = 17,
-    InitiatorBlockedTarget = 18,
-    InitiatorNeedsVerifiedEmail = 20,
-    InitiatorNeedsSteamGuard = 21,
-    TargetAccountCannotTrade = 22,
-    InitiatorSteamGuardDuration = 23,
-    InitiatorPasswordResetProbation = 24,
-    InitiatorNewDeviceCooldown = 25,
-    InitiatorSentInvalidCookie = 26,
+    CyberCafe_Initiator = 14,
+    CyberCafe_Target = 15,
+    SchoolLab_Initiator = 16,
+    SchoolLab_Target = 17,
+    Initiator_Blocked_Target = 18,
+    Initiator_Needs_Verified_Email = 20,
+    Initiator_Needs_Steam_Guard = 21,
+    Target_Account_Cannot_Trade = 22,
+    Initiator_Steam_Guard_Duration = 23,
+    Initiator_Recent_Password_Reset = 24,
+    Initiator_Using_New_Device = 25,
+    Initiator_Sent_Invalid_Cookie = 26,
     NeedsEmailConfirmation = 27,
-    InitiatorRecentEmailChange = 28,
+    Initiator_Recent_Email_Change = 28,
     NeedsMobileConfirmation = 29,
-    TradingHoldForClearedTradeOffersInitiator = 30,
+    TradingHoldForClearedTradeOffers_Initiator = 30,
     WouldExceedMaxAssetCount = 31,
     DisabledInRegion = 32,
     DisabledInPartnerRegion = 33,
@@ -3322,7 +3344,7 @@ pub enum EAppType {
     Franchise = 1024,
     Video = 2048,
     Plugin = 4096,
-    Music = 8192,
+    MusicAlbum = 8192,
     Series = 16384,
     Comic = 32768,
     Beta = 65536,
@@ -3547,8 +3569,8 @@ pub enum ESteamIPv6ConnectivityState {
 #[repr(i32)]
 pub enum ESteamRealm {
     Unknown = 0,
-    SteamGlobal = 1,
-    SteamChina = 2,
+    Global = 1,
+    China = 2,
 }
 
 /// Steam enum `ELauncherType`.
@@ -3599,8 +3621,8 @@ pub enum EGamingDeviceType {
     SteamDeck = 544,
     LegionGoS = 545,
     Fremont = 546,
-    VR = 768,
-    SteamFrame = 769,
+    VR = 5000,
+    SteamFrame = 5001,
 }
 
 /// Steam enum `EMobileConfirmationAction`.
@@ -3630,6 +3652,8 @@ pub enum EMobileConfirmationType {
     JoinFamilyGroup = 11,
     MarketPurchase = 12,
     RequestRefund = 13,
+    MarketListingPrice = 14,
+    ApproveAppShare = 15,
 }
 
 /// Steam enum `ECommentPermission`.
@@ -3650,6 +3674,8 @@ pub enum ECommunityPrivacy {
     Private = 1,
     FriendsOnly = 2,
     Public = 3,
+    UsersOnly_DEPRECATED = 4,
+    FriendsFriendsOnly_DEPRECATED = 5,
 }
 
 /// Steam enum `EResult`.
@@ -3749,7 +3775,7 @@ pub enum EResult {
     NotModified = 91,
     NoMobileDevice = 92,
     TimeNotSynced = 93,
-    SMSCodeFailed = 94,
+    SmsCodeFailed = 94,
     AccountLimitExceeded = 95,
     AccountActivityLimitExceeded = 96,
     PhoneActivityLimitExceeded = 97,

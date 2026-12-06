@@ -35443,6 +35443,8 @@ pub struct CNegotiationInitMsg {
     pub os_type: ::core::option::Option<i32>,
     #[prost(int32, optional, tag = "7")]
     pub gaming_device_type: ::core::option::Option<i32>,
+    #[prost(uint32, optional, tag = "8")]
+    pub steamvr_controller_report_version: ::core::option::Option<u32>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CNegotiationSetConfigMsg {

@@ -1,10 +1,10 @@
 //! Auto-updated, type-safe Steam Protobuf definitions for Rust.
 
 /// Steam client build number from Valve's CDN manifest.
-pub const STEAM_BUILD: &str = "1795567705";
+pub const STEAM_BUILD: &str = "1796257707";
 
 /// Timestamp when these definitions were generated.
-pub const GENERATED_AT: &str = "2026-11-29T23:19:38Z";
+pub const GENERATED_AT: &str = "2026-12-06T23:36:59Z";
 
 /// Re-export prost for downstream convenience.
 pub use prost;
