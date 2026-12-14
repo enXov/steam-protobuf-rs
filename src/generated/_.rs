@@ -25615,6 +25615,8 @@ pub struct CSteamOsManagerState {
     pub is_extended_cec_wake_device_supported: ::core::option::Option<bool>,
     #[prost(bool, optional, tag = "37")]
     pub is_ec_logging_available: ::core::option::Option<bool>,
+    #[prost(bool, optional, tag = "38")]
+    pub is_wifi_power_management_available: ::core::option::Option<bool>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CSteamOsManagerGetStateRequest {}
@@ -55083,6 +55085,8 @@ pub struct CPublishedFileGetItemInfoResponse {
     >,
     #[prost(fixed64, repeated, packed = "false", tag = "3")]
     pub private_items: ::prost::alloc::vec::Vec<u64>,
+    #[prost(fixed64, repeated, packed = "false", tag = "4")]
+    pub banned_items: ::prost::alloc::vec::Vec<u64>,
 }
 /// Nested message and enum types in `CPublishedFile_GetItemInfo_Response`.
 pub mod c_published_file_get_item_info_response {
@@ -55795,6 +55799,8 @@ pub struct CPublishedFileGetItemChangesResponse {
     pub workshop_items: ::prost::alloc::vec::Vec<
         c_published_file_get_item_changes_response::WorkshopItemInfo,
     >,
+    #[prost(fixed64, repeated, packed = "false", tag = "3")]
+    pub banned_items: ::prost::alloc::vec::Vec<u64>,
 }
 /// Nested message and enum types in `CPublishedFile_GetItemChanges_Response`.
 pub mod c_published_file_get_item_changes_response {
