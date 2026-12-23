@@ -25,7 +25,11 @@ jobs:
       # ── 2. Rust toolchain ────────────────────────────────────────────────────
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt
+          components: rustfmt, clippy
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-edit
 
       # ── 3. Download Steam client binaries from Valve's CDN ───────────────────
       - name: Download Steam binaries
@@ -147,6 +151,12 @@ jobs:
           rustfmt src/steam_language.rs
           echo "  ✓ steam_language.rs generated"
 
+      # ── 5c. Upgrade Rust dependencies ────────────────────────────────────────
+      - name: Upgrade Rust dependencies
+        run: |
+          cargo upgrade --incompatible
+          cargo update
+
       # ── 6. Normalize & detect changes ───────────────────────────────────────
       - name: Detect changes
         id: diff
@@ -163,9 +173,10 @@ jobs:
           # Format freshly dumped protos for canonical whitespace
           buf format -w protos/
 
-          # Check for changes in protos/ OR src/steam_language.rs
+          # Check for changes in protos/, src/steam_language.rs, OR Cargo.toml/Cargo.lock
           PROTO_CHANGED=false
           LANG_CHANGED=false
+          DEPS_CHANGED=false
 
           if ! git diff --quiet protos/ || [ -n "$(git ls-files --others --exclude-standard protos/)" ]; then
             PROTO_CHANGED=true
@@ -179,7 +190,19 @@ jobs:
             git diff --stat src/steam_language.rs
           fi
 
+          if ! git diff --quiet Cargo.toml Cargo.lock; then
+            DEPS_CHANGED=true
+            echo "Dependency changes detected!"
+            git diff --stat Cargo.toml Cargo.lock
+          fi
+
           if [[ "$PROTO_CHANGED" == "true" || "$LANG_CHANGED" == "true" ]]; then
+            echo "proto_or_lang_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "proto_or_lang_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [[ "$PROTO_CHANGED" == "true" || "$LANG_CHANGED" == "true" || "$DEPS_CHANGED" == "true" ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "No changes detected."
@@ -198,40 +221,116 @@ jobs:
           cargo build --features codegen
           cargo fmt
 
-      # ── 9. Update metadata ──────────────────────────────────────────────────
-      - name: Bump version & metadata
+      - name: Clean temporary generator files
+        if: steps.diff.outputs.changed == 'true'
+        run: rm -rf steam_bins steamlang steam-protobuf-dumper steam-language-gen
+
+      - name: Resolve version from live crates.io & metadata
         id: version
         if: steps.diff.outputs.changed == 'true'
+        env:
+          PROTO_OR_LANG_CHANGED: ${{ steps.diff.outputs.proto_or_lang_changed }}
+          STEAM_BUILD: ${{ steps.steam.outputs.build }}
         run: |
           set -euo pipefail
 
-          # Read current version
-          CURRENT=$(grep '^version' Cargo.toml | head -1 | sed 's/.*"\(.*\)"/\1/')
-          echo "Current version: ${CURRENT}"
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import re
+          import urllib.error
+          import urllib.request
 
-          # Bump patch version
-          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
-          NEW_VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
-          echo "New version: ${NEW_VERSION}"
+          cargo_path = pathlib.Path("Cargo.toml")
+          text = cargo_path.read_text(encoding="utf-8")
 
-          # Update Cargo.toml version
-          sed -i "s/^version = \"${CURRENT}\"/version = \"${NEW_VERSION}\"/" Cargo.toml
+          pkg_match = re.search(r"(?ms)^\[package\]\s*(.*?)(?=^\[|\Z)", text)
+          if not pkg_match:
+              raise SystemExit("Could not find [package] section in Cargo.toml")
+          pkg_section = pkg_match.group(1)
 
-          # Update metadata constants in src/lib.rs
-          STEAM_BUILD="${{ steps.steam.outputs.build }}"
-          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          sed -i "s/^pub const STEAM_BUILD:.*$/pub const STEAM_BUILD: \&str = \"${STEAM_BUILD}\";/" src/lib.rs
-          sed -i "s/^pub const GENERATED_AT:.*$/pub const GENERATED_AT: \&str = \"${DATE}\";/" src/lib.rs
+          name_match = re.search(r'(?m)^name\s*=\s*"([^"]+)"', pkg_section)
+          ver_match = re.search(r'(?m)^version\s*=\s*"(\d+)\.(\d+)\.(\d+)"', pkg_section)
+          if not name_match or not ver_match:
+              raise SystemExit("Could not parse package name/version from Cargo.toml")
 
-          echo "version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
+          name = name_match.group(1)
+          local = tuple(int(ver_match.group(i)) for i in (1, 2, 3))
+
+          lower = name.lower()
+          if len(lower) == 1:
+              index_path = f"1/{lower}"
+          elif len(lower) == 2:
+              index_path = f"2/{lower}"
+          elif len(lower) == 3:
+              index_path = f"3/{lower[0]}/{lower}"
+          else:
+              index_path = f"{lower[:2]}/{lower[2:4]}/{lower}"
+
+          url = f"https://index.crates.io/{index_path}"
+          req = urllib.request.Request(
+              url,
+              headers={"User-Agent": f"{name}-ci"},
+          )
+
+          live = (0, 0, 0)
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  for raw_line in resp:
+                      line = raw_line.decode("utf-8").strip()
+                      if not line:
+                          continue
+                      vers = json.loads(line).get("vers", "")
+                      m = re.match(r"^(\d+)\.(\d+)\.(\d+)$", vers)
+                      if m:
+                          parsed = tuple(int(m.group(i)) for i in (1, 2, 3))
+                          if parsed > live:
+                              live = parsed
+          except urllib.error.HTTPError as e:
+              if e.code != 404:
+                  raise
+
+          if local > live:
+              new = local
+          else:
+              new = (live[0], live[1], live[2] + 1)
+
+          local_s = ".".join(map(str, local))
+          live_s = ".".join(map(str, live))
+          new_s = ".".join(map(str, new))
+          print(f"local={local_s} live={live_s} -> releasing {new_s}")
+
+          if new != local:
+              new_pkg_section = re.sub(
+                  r'(?m)^(version\s*=\s*")\d+\.\d+\.\d+(")',
+                  rf"\g<1>{new_s}\g<2>",
+                  pkg_section,
+                  count=1,
+              )
+              text = text[: pkg_match.start(1)] + new_pkg_section + text[pkg_match.end(1) :]
+              cargo_path.write_text(text, encoding="utf-8")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out_file:
+              out_file.write(f"version={new_s}\n")
+          PY
+          cargo update -w
+
+          if [[ "$PROTO_OR_LANG_CHANGED" == "true" ]]; then
+            DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            sed -i "s/^pub const STEAM_BUILD:.*$/pub const STEAM_BUILD: \&str = \"${STEAM_BUILD}\";/" src/lib.rs
+            sed -i "s/^pub const GENERATED_AT:.*$/pub const GENERATED_AT: \&str = \"${DATE}\";/" src/lib.rs
+          fi
 
       # ── 10. Validate ─────────────────────────────────────────────────────────
       - name: Validate
         if: steps.diff.outputs.changed == 'true'
         run: |
           cargo fmt --check
-          cargo check
-          cargo check --features steam-language
+          cargo clippy --all-targets -- -D warnings
+          cargo clippy --all-targets --features steam-language -- -D warnings
+          cargo test
+          cargo test --features steam-language
           cargo package --allow-dirty
 
       # ── 11. Commit & publish ────────────────────────────────────────────────
@@ -239,15 +338,20 @@ jobs:
         if: steps.diff.outputs.changed == 'true'
         env:
           CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+          NEW_VERSION: ${{ steps.version.outputs.version }}
+          PROTO_OR_LANG_CHANGED: ${{ steps.diff.outputs.proto_or_lang_changed }}
         run: |
           set -euo pipefail
 
-          NEW_VERSION=$(grep '^version' Cargo.toml | head -1 | sed 's/.*"\(.*\)"/\1/')
-
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add protos/ src/generated/ src/steam_language.rs Cargo.toml Cargo.lock src/lib.rs
-          git commit -m "chore: update Steam protobufs to v${NEW_VERSION}"
-          git push origin main
+          if [[ "$PROTO_OR_LANG_CHANGED" == "true" ]]; then
+            git commit -m "chore: update Steam protobufs to v${NEW_VERSION}"
+          else
+            git commit -m "chore(deps): release v${NEW_VERSION}"
+          fi
 
-          cargo publish --token "$CRATES_IO_TOKEN" --allow-dirty
+          cargo publish --token "$CRATES_IO_TOKEN"
+
+          git push origin main

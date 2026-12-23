@@ -283,7 +283,6 @@ version = "0.1.24"
 dependencies = [
  "prost",
  "prost-build",
- "prost-types",
 ]
 
 [[package]]
