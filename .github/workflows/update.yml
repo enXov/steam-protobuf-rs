@@ -119,29 +119,42 @@ jobs:
             steam_bins/steamclient.so steam_bins/steamui.so steam_bins/streaming_client protos/
 
       # ── 5b. Fetch .steamd files and generate SteamLanguage enums ────────────
+      # Uses a shallow, blobless sparse git clone instead of the GitHub REST API:
+      # no anonymous rate limits, no JSON parsing, and fetches only Resources/SteamLanguage.
       - name: Generate SteamLanguage enums
         run: |
           set -euo pipefail
 
           mkdir -p steamlang
+          TEMP_DIR=$(mktemp -d)
+          trap 'rm -rf "$TEMP_DIR"' EXIT
 
-          # Dynamically discover all .steamd files from SteamKit's repo
-          echo "Fetching .steamd file list from SteamKit..."
-          FILES=$(curl -sfSL --retry 3 --retry-delay 5 --retry-all-errors "https://api.github.com/repos/SteamRE/SteamKit/contents/Resources/SteamLanguage" \
-            | grep -o '"name": *"[^"]*\.steamd"' \
-            | cut -d'"' -f4) || {
-            echo "ERROR: Could not list .steamd files from SteamKit" >&2
-            exit 1
-          }
-
-          RAW_BASE="https://raw.githubusercontent.com/SteamRE/SteamKit/master/Resources/SteamLanguage"
-
-          for FILE in $FILES; do
-            echo "  Fetching ${FILE}..."
-            curl -sL "${RAW_BASE}/${FILE}" -o "steamlang/${FILE}"
+          echo "Fetching .steamd files from SteamKit..."
+          for ATTEMPT in 1 2 3; do
+            rm -rf "$TEMP_DIR/repo"
+            if GIT_TERMINAL_PROMPT=0 git clone --depth 1 --filter=blob:none --sparse \
+              "https://github.com/SteamRE/SteamKit.git" "$TEMP_DIR/repo" \
+              && GIT_TERMINAL_PROMPT=0 git -C "$TEMP_DIR/repo" sparse-checkout set Resources/SteamLanguage; then
+              break
+            fi
+            if (( ATTEMPT == 3 )); then
+              echo "ERROR: Could not fetch .steamd files from SteamKit" >&2
+              exit 1
+            fi
+            echo "  Attempt ${ATTEMPT}/3 failed, retrying in 5s..." >&2
+            sleep 5
           done
 
-          echo "  Downloaded $(echo "$FILES" | wc -w) .steamd files"
+          shopt -s nullglob
+          FILES=("$TEMP_DIR"/repo/Resources/SteamLanguage/*.steamd)
+          if (( ${#FILES[@]} == 0 )); then
+            echo "ERROR: No .steamd files found in SteamKit" >&2
+            exit 1
+          fi
+
+          cp "${FILES[@]}" steamlang/
+          echo "  Fetched ${#FILES[@]} .steamd files"
+
           ./steam-language-gen steamlang/ src/steam_language.rs
           # Normalize formatting (the generator's raw output, e.g. a trailing blank
           # line, differs from what cargo fmt produces). This must happen BEFORE
